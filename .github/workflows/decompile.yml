@@ -30,6 +30,20 @@ jobs:
           $add = ($names | ForEach-Object { "Function.FromBlitzSymbol(`"$_`");" }) -join "`n        "
           Set-Content $file $src.Replace($anchor, "$add`n        $anchor")
 
+      - name: Skip functions that fail
+        shell: pwsh
+        run: |
+          $file = 'tool/Blitz3DDecomp/Program.cs'
+          $src = Get-Content $file -Raw
+          function Wrap($first, $last, $label) {
+            if (-not $script:src.Contains($first) -or -not $script:src.Contains($last)) { throw "Patch anchor not found: $label" }
+            $catch = '} catch (Exception e) { Console.WriteLine("' + $label + ' failed " + function.Name + ": " + e.Message); }'
+            $script:src = $script:src.Replace($first, "try {`n$first").Replace($last, "$last`n$catch")
+          }
+          Wrap 'BasicLowToHighLevelConversion.Process(function);' 'CleanupElseIf.Process(function);' 'step5'
+          Wrap 'using var file = File.Create(outputDir.AppendToPath($"{function.Name}.bb"));' 'writeLineToFile("", "End Function");' 'write'
+          Set-Content $file $src
+
       - name: Build B3DDecomp
         shell: pwsh
         run: |
