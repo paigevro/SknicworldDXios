@@ -116,6 +116,14 @@ jobs:
           set -o pipefail
           "$TOOL" --userlibs-dir userlibs game.exe -o out/game-recompiled 2>&1 | tee out/log.txt
 
+      - name: List supported commands
+        if: always()
+        run: |
+          mkdir -p out
+          CC="$(find "$RUNNER_TEMP/blitz" -name blitzcc -type f | head -1)"
+          "$CC" +k > out/commands.txt 2>&1 || true
+          find "$RUNNER_TEMP/blitz" \( -name '*.htm*' -o -name '*.decls' -o -name '*.bbh' \) > out/files.txt
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
