@@ -16,10 +16,23 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Download B3DDecomp
+        run: git clone --depth 1 https://github.com/juanjp600/B3DDecomp.git tool
+
+      - name: Add DX's extra commands
+        shell: pwsh
+        run: |
+          $file = 'tool/Blitz3DDecomp/Basics/Function/BuiltIns/Blitz3dBuiltIns.cs'
+          $anchor = '_ = new Function("_builtIn__bbDimArray", 1);'
+          $src = Get-Content $file -Raw
+          if (-not $src.Contains($anchor)) { throw "Patch anchor not found" }
+          $names = 'ResetRenderTime','PauseRenderTime','UnpauseRenderTime','PopAssetFrame','RecompileAllShaders','RenderUI'
+          $add = ($names | ForEach-Object { "Function.FromBlitzSymbol(`"$_`");" }) -join "`n        "
+          Set-Content $file $src.Replace($anchor, "$add`n        $anchor")
+
       - name: Build B3DDecomp
         shell: pwsh
         run: |
-          git clone --depth 1 https://github.com/juanjp600/B3DDecomp.git tool
           dotnet build tool/Blitz3DDecomp.sln -c Release
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
