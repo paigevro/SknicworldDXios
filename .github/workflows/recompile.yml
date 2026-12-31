@@ -15,13 +15,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download nightly -R Xaymar/BlitzLLVM --pattern '*macos*.pkg' --dir pkg
-          sudo installer -pkg "$(ls pkg/*.pkg | head -1)" -target /
+          pkgutil --expand-full "$(ls pkg/*.pkg | head -1)" "$RUNNER_TEMP/blitz"
 
       - name: Recompile game.exe
         run: |
           mkdir -p out userlibs
-          TOOL="$(command -v blitz-recompiler || find /usr/local /opt /Applications -name blitz-recompiler -type f 2>/dev/null | head -1)"
-          if [ -z "$TOOL" ]; then echo "blitz-recompiler not found" | tee out/log.txt; exit 1; fi
+          TOOL="$(find "$RUNNER_TEMP/blitz" -name blitz-recompiler -type f | head -1)"
+          if [ -z "$TOOL" ]; then
+            find "$RUNNER_TEMP/blitz" -maxdepth 6 > out/log.txt
+            echo "blitz-recompiler not found"; exit 1
+          fi
           set -o pipefail
           "$TOOL" --userlibs-dir userlibs game.exe -o out/game-recompiled 2>&1 | tee out/log.txt
 
