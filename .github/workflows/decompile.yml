@@ -32,8 +32,12 @@ jobs:
           $env:PATH = "$($dis.DirectoryName);$env:PATH"
           New-Item -ItemType Directory work | Out-Null
           Copy-Item game.exe work/game.exe
-          & $exe.FullName "$PWD/work/game.exe"
-          if ($LASTEXITCODE -ne 0) { throw "Decompiler failed" }
+          Set-Location work
+          & $exe.FullName "$PWD/game.exe" 2>&1 | Tee-Object -FilePath log.txt
+          $code = $LASTEXITCODE
+          Get-ChildItem -Recurse -Name | Select-Object -First 50
+          if ($code -ne 0) { throw "Decompiler failed with code $code" }
+          if (-not (Get-ChildItem -Directory)) { throw "No output folders, check log.txt" }
 
       - uses: actions/upload-artifact@v4
         if: always()
