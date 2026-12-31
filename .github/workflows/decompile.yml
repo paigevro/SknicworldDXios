@@ -1,0 +1,45 @@
+name: Decompile Blitz3D game
+
+on:
+  workflow_dispatch:
+
+jobs:
+  decompile:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      DOTNET_ROLL_FORWARD: Major
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build B3DDecomp
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/juanjp600/B3DDecomp.git tool
+          dotnet build tool/Blitz3DDecomp.sln -c Release
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Decompile game.exe
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem tool -Recurse -Filter Blitz3DDecomp.exe | Select-Object -First 1
+          $dis = Get-ChildItem tool -Recurse -Filter Blitz3DDisasm.exe | Select-Object -First 1
+          if (-not $exe -or -not $dis) { throw "Build output not found" }
+          $env:PATH = "$($dis.DirectoryName);$env:PATH"
+          New-Item -ItemType Directory work | Out-Null
+          Copy-Item game.exe work/game.exe
+          & $exe.FullName "$PWD/work/game.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Decompiler failed" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: decompiled
+          path: |
+            work/
+            !work/game.exe
+          retention-days: 7
