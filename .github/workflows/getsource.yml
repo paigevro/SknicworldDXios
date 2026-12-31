@@ -1,0 +1,24 @@
+name: Get BlitzLLVM source
+
+on:
+  workflow_dispatch:
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source and keep the code files
+        run: |
+          git clone --depth 1 https://github.com/Xaymar/BlitzLLVM.git src
+          cd src
+          find . -type f -size -600k \
+            \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' \
+               -o -name '*.md' -o -name '*.py' -o -name '*.cmake' -o -name 'CMakeLists.txt' -o -name '*.yml' \) \
+            -not -path './.git/*' -not -path '*/third*party/*' -not -path '*/extern*/*' -not -path './samples/*' \
+            | zip -q -9 ../blitzllvm-code.zip -@
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blitzllvm-code
+          path: blitzllvm-code.zip
+          retention-days: 7
