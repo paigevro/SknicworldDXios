@@ -17,6 +17,94 @@ jobs:
           gh release download nightly -R Xaymar/BlitzLLVM --pattern '*macos*.pkg' --dir pkg
           pkgutil --expand-full "$(ls pkg/*.pkg | head -1)" "$RUNNER_TEMP/blitz"
 
+      - name: Write library declarations
+        run: |
+          mkdir -p userlibs
+          cat > userlibs/b3d-as.decls <<'EOF'
+          .lib "b3d-as.dll"
+
+          as_getfunctionpointer%():"_GetFunctionPointer@0"
+          as_createengine%():"_AS_CreateEngine@0"
+          as_getmodule%(arg0%, arg1$):"_AS_GetModule@8"
+          as_createcontext%(arg0%):"_AS_CreateContext@4"
+          as_getlastmessage$():"_AS_GetLastMessage@0"
+          as_register%(arg0%, arg1$, arg2$):"_AS_Register@12"
+          as_compile%(arg0%):"_AS_Compile@4"
+          as_gettypecount%(arg0%):"_AS_GetTypeCount@4"
+          as_gettypeimplements%(arg0%, arg1%, arg2$):"_AS_GetTypeImplements@12"
+          as_registerglobalfunc%(arg0%, arg1$, arg2%):"_AS_RegisterGlobalFunc@12"
+          as_registertype%(arg0%, arg1$, arg2%, arg3$, arg4%, arg5%):"_AS_RegisterType@24"
+          as_registertypefactory%(arg0%, arg1$, arg2%, arg3$):"_AS_RegisterTypeFactory@16"
+          as_registertypefunction%(arg0%, arg1$, arg2%, arg3$):"_AS_RegisterTypeFunction@16"
+          as_registertypevalue%(arg0%, arg1$, arg2$, arg3%):"_AS_RegisterTypeValue@16"
+          as_registerinterface%(arg0%, arg1$):"_AS_RegisterInterface@8"
+          as_registerinterfacefunction%(arg0%, arg1$, arg2$):"_AS_RegisterInterfaceFunction@12"
+          as_gettypefunction%(arg0%, arg1%, arg2$):"_AS_GetTypeFunction@12"
+          as_gettypefactorycount%(arg0%, arg1%):"_AS_GetTypeFactoryCount@8"
+          as_gettypefactorybyid%(arg0%, arg1%, arg2%):"_AS_GetTypeFactoryByID@12"
+          as_getfunctionparamcount%(arg0%):"_AS_GetFunctionParamCount@4"
+          as_preparefunction%(arg0%, arg1%):"_AS_PrepareFunction@8"
+          as_setintarg%(arg0%, arg1%, arg2%):"_AS_SetIntArg@12"
+          as_setfloatarg%(arg0%, arg1#, arg2%):"_AS_SetFloatArg@12"
+          as_setpointerarg%(arg0%, arg1%, arg2%):"_AS_SetPointerArg@12"
+          as_execute%(arg0%):"_AS_Execute@4"
+          as_getretpointer%(arg0%):"_AS_GetRetPointer@4"
+          as_freemodule%(arg0%):"_AS_FreeModule@4"
+          as_setobject%(arg0%, arg1%):"_AS_SetObject@8"
+          as_addobjectreference%(arg0%):"_AS_AddObjectReference@4"
+          as_retrieveb3dobject%(arg0*):"_AS_RetrieveB3DObject@4"
+          as_convertvaluetob3dobject%(arg0%, arg1*):"_AS_ConvertValueToB3DObject@8"
+          as_convertvaluetostring$(arg0%):"_AS_ConvertStringPointer@4"
+          as_storestring%(arg0$):"_AS_StoreString@4"
+          as_addenum%(arg0%, arg1$):"_AS_AddEnum@8"
+          as_addenumvalue%(arg0%, arg1$, arg2$, arg3%):"_AS_AddEnumValue@16"
+          EOF
+          cat > userlibs/b3d-curl.decls <<'EOF'
+          .lib "b3d-curl.dll"
+
+          initcurl%():"_InitCurl@0"
+          begintransfercurl%(arg0$, arg1%):"_BeginTransfer@8"
+          updatecurl%():"_UpdateCurl@0"
+          getlasterrorcurl%():"_GetLastCurlError@0"
+          gettransferstatuscurl%(arg0%):"_GetTransferStatus@4"
+          gettransfersizecurl%(arg0%):"_GetTransferSize@4"
+          gettransferdatacurl%(arg0%, arg1%):"_GetTransferData@8"
+          endtransfercurl%(arg0%):"_EndTransfer@4"
+          EOF
+          cat > userlibs/blitzcord.decls <<'EOF'
+          .lib "blitzcord.dll"
+
+          blitzcordcreatecore%(arg0$):"_BlitzcordCreateCore@4"
+          blitzcordruncallbacks%():"_BlitzcordRunCallbacks@0"
+          blitzcordsetactivitystate%(arg0$):"_BlitzcordSetActivityState@4"
+          blitzcordsetactivitydetails%(arg0$):"_BlitzcordSetActivityDetails@4"
+          blitzcordupdateactivity%():"_BlitzcordUpdateActivity@0"
+          blitzcordsetsmallimage%(arg0$):"_BlitzcordSetSmallImage@4"
+          blitzcordsetlargeimage%(arg0$):"_BlitzcordSetLargeImage@4"
+          blitzcordgetlargeimage$():"_BlitzcordGetLargeImage@0"
+          blitzcordsettimestampstart%(arg0$):"_BlitzcordSetTimestampStart@4"
+          blitzcordsettimestampend%(arg0$):"_BlitzcordSetTimestampEnd@4"
+          blitzcordgetcurrenttimestamp$():"_BlitzcordGetCurrentTimestamp@0"
+          blitzcordgettimestampplus$(arg0%, arg1%, arg2%):"_BlitzcordGetTimestampPlus@12"
+          EOF
+          cat > userlibs/user32.decls <<'EOF'
+          .lib "user32.dll"
+
+          setwindowpos%(param0%, param1%, param2%, param3%, param4%, param5%, param6%):"SetWindowPos"
+          getsystemmetrics%(param0%):"GetSystemMetrics"
+          findwindow%(param0$, param1$):"FindWindowA"
+          showwindow%(param0%, param1%):"ShowWindow"
+          getdesktopwindow%():"GetDesktopWindow"
+          getactivewindow%():"GetActiveWindow"
+          getclientrect%(param0%, param1*):"GetClientRect"
+          getwindowplacement%(param0%, param1*):"GetWindowPlacement"
+          openclipboard%(param0%):"OpenClipboard"
+          closeclipboard%():"CloseClipboard"
+          isclipboardformatavailable%(param0%):"IsClipboardFormatAvailable"
+          getclipboardtext$(param0%):"GetClipboardData"
+          setclipboardtext%(param0%, param1$):"SetClipboardData"
+          EOF
+
       - name: Recompile game.exe
         run: |
           mkdir -p out userlibs
