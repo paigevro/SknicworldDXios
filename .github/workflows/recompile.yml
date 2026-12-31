@@ -1,0 +1,33 @@
+name: Recompile original game (test)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  recompile:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install BlitzLLVM nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download nightly -R Xaymar/BlitzLLVM --pattern '*macos*.pkg' --dir pkg
+          sudo installer -pkg "$(ls pkg/*.pkg | head -1)" -target /
+
+      - name: Recompile game.exe
+        run: |
+          mkdir -p out userlibs
+          TOOL="$(command -v blitz-recompiler || find /usr/local /opt /Applications -name blitz-recompiler -type f 2>/dev/null | head -1)"
+          if [ -z "$TOOL" ]; then echo "blitz-recompiler not found" | tee out/log.txt; exit 1; fi
+          set -o pipefail
+          "$TOOL" --userlibs-dir userlibs game.exe -o out/game-recompiled 2>&1 | tee out/log.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recompiled
+          path: out/
+          retention-days: 7
