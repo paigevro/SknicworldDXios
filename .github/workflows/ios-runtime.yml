@@ -1,0 +1,40 @@
+name: Try iOS runtime build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Get BlitzLLVM
+        run: |
+          git clone --depth 1 https://github.com/Xaymar/BlitzLLVM.git src
+          cd src
+          git submodule update --init --depth 1 --jobs 8
+
+      - name: Install build tools
+        run: brew install ninja nasm
+
+      - name: Configure for iOS
+        run: |
+          mkdir -p out
+          set -o pipefail
+          cmake -S src -B build -G Ninja \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 \
+            -DCMAKE_BUILD_TYPE=Release 2>&1 | tee out/configure.txt
+
+      - name: Build the runtime
+        run: |
+          set -o pipefail
+          cmake --build build --target blitzrt -- -k 0 2>&1 | tee out/build.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-log
+          path: out/
+          retention-days: 7
