@@ -14,6 +14,12 @@ jobs:
           cd src
           git submodule update --init --depth 1 --jobs 8
 
+      - name: Patch for iOS
+        run: |
+          f=src/code/runtime/source/system/names.cpp
+          grep -q 'return system(command);' "$f"
+          sed -i '' 's/return system(command);/(void)command; return -1;/' "$f"
+
       - name: Install build tools
         run: brew install ninja nasm
 
