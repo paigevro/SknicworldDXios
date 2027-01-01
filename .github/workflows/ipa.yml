@@ -1,0 +1,35 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack port files
+        run: unzip -oq ios-port.zip
+
+      - name: Install build tools
+        run: brew install ninja nasm
+
+      - name: Build
+        run: bash ios-port/build.sh "$PWD"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SonicWorldDX-ipa
+          path: out/SonicWorldDX.ipa
+          retention-days: 7
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: out/*.txt
+          retention-days: 7
