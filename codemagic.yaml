@@ -1,0 +1,17 @@
+workflows:
+  ipa:
+    name: Build IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      xcode: 16.4
+    scripts:
+      - name: Unpack port files
+        script: unzip -oq ios-port.zip
+      - name: Install build tools
+        script: brew install ninja nasm
+      - name: Build
+        script: bash ios-port/build.sh "$CM_BUILD_DIR"
+    artifacts:
+      - out/SonicWorldDX.ipa
+      - out/*.txt
